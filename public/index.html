@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML File Manager</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #12192e;
+      --bg-card: #17203a;
+      --bg-hover: #1e294a;
+      --border: #27345a;
+      --text: #eef2ff;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #eef2ff;
+      --border: #dbe2f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.1);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 64px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), #06b6d4);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .search-wrap {
+      flex: 1;
+      max-width: 480px;
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 9px 14px 9px 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-wrap input:focus {
+      border-color: var(--primary);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 0.9rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bg-hover); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: var(--danger);
+    }
+
+    .btn-icon {
+      padding: 8px;
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .nav-group-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 10px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-align: left;
+      transition: background 0.15s;
+    }
+
+    .nav-item:hover { background: var(--bg-hover); }
+    .nav-item.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .nav-item-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .storage-box {
+      margin-top: auto;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.8rem;
+    }
+
+    .storage-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .storage-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), #06b6d4);
+      width: 0%;
+      transition: width 0.25s;
+    }
+
+    /* Main Workspace */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .breadcrumbs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 0.88rem;
+    }
+
+    .crumb {
+      background: transparent;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .crumb:hover { background: var(--bg-hover); color: var(--text); }
+    .crumb.current { color: var(--text); }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .select-sm {
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      background: var(--bg);
+    }
+
+    .chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 18px;
+      background: var(--primary-soft);
+      border-bottom: 1px solid var(--primary);
+      font-size: 0.86rem;
+    }
+    .bulk-bar.visible { display: flex; }
+
+    /* File Explorer Area */
+    .explorer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .drop-overlay {
+      position: absolute;
+      inset: 12px;
+      border: 2px dashed var(--primary);
+      border-radius: 18px;
+      background: rgba(99, 102, 241, 0.14);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 40;
+      pointer-events: none;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .drop-overlay.active { display: flex; }
+
+    .grid-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .file-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      user-select: none;
+    }
+
+    .file-card:hover {
+      border-color: var(--primary);
+      background: var(--bg-hover);
+      transform: translateY(-1px);
+    }
+
+    .file-card.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-soft);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .file-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .file-icon-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .mini-btn {
+      border: none;
+      background: transparent;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .mini-btn:hover { background: var(--bg); color: var(--text); }
+    .mini-btn.starred { color: var(--warning); }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* List View */
+    .list-view {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    .list-view th {
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-row {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .list-row:hover { background: var(--bg-hover); }
+    .list-row.selected { background: var(--primary-soft); }
+    .list-row td { padding: 10px 12px; vertical-align: middle; }
+
+    .list-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    /* Empty State */
+    .empty-state {
+      max-width: 460px;
+      margin: 56px auto;
+      text-align: center;
+      padding: 28px;
+      border-radius: 18px;
+      border: 1px dashed var(--border);
+      background: var(--bg-elev);
+    }
+
+    .empty-state h3 { margin: 10px 0 6px; font-size: 1.05rem; }
+    .empty-state p { margin: 0 0 18px; color: var(--text-muted); font-size: 0.88rem; line-height: 1.45; }
+    .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+    /* Modal & Preview Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-lg {
+      max-width: 920px;
+      height: min(86vh, 760px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .field-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .input:focus { border-color: var(--primary); }
+
+    .editor-textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 360px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+    }
+
+    .html-preview-frame {
+      width: 100%;
+      flex: 1;
+      min-height: 380px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #ffffff;
+    }
+
+    .media-preview {
+      max-width: 100%;
+      max-height: 58vh;
+      margin: auto;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-elev);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      font-size: 0.86rem;
+      font-weight: 600;
+      z-index: 90;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .mobile-menu-btn { display: none; }
+
+    @media (max-width: 820px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        top: 64px;
+        bottom: 0;
+        left: 0;
+        width: 260px;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        z-index: 50;
+      }
+      .sidebar.open { transform: translateX(0); box-shadow: var(--shadow); }
+      .mobile-menu-btn { display: inline-flex; }
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-icon mobile-menu-btn" id="mobileMenuBtn" title="Toggle Menu">☰</button>
+        <div class="brand">
+          <div class="brand-badge">FM</div>
+          <span>HTML File Manager</span>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="searchInput" type="search" placeholder="Search files and folders..." autocomplete="off" />
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn" id="openDiskBtn" title="Open real local folder (Chrome/Edge)">📂 <span class="hide-sm">Local Folder</span></button>
+        <button class="btn" id="newFolderBtn">📁 <span class="hide-sm">New Folder</span></button>
+        <button class="btn" id="newFileBtn">📄 <span class="hide-sm">New File</span></button>
+        <button class="btn btn-primary" id="uploadBtn">⬆️ <span class="hide-sm">Upload</span></button>
+        <button class="btn btn-icon" id="themeBtn" title="Toggle Light/Dark">🌓</button>
+        <input type="file" id="fileInput" multiple hidden />
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="nav-group-title">Workspace</div>
+        <button class="nav-item active" data-section="all">
+          <span class="nav-item-left"><span>🗂️</span><span class="nav-item-label">All Files</span></span>
+          <span class="pill" id="countAll">0</span>
+        </button>
+        <button class="nav-item" data-section="starred">
+          <span class="nav-item-left"><span>⭐</span><span class="nav-item-label">Starred</span></span>
+          <span class="pill" id="countStarred">0</span>
+        </button>
+        <button class="nav-item" data-section="recent">
+          <span class="nav-item-left"><span>🕒</span><span class="nav-item-label">Recent</span></span>
+          <span class="pill" id="countRecent">0</span>
+        </button>
+        <button class="nav-item" data-section="trash">
+          <span class="nav-item-left"><span>🗑️</span><span class="nav-item-label">Trash</span></span>
+          <span class="pill" id="countTrash">0</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="nav-group-title">Folders</div>
+        <div id="folderTree"></div>
+      </div>
+
+      <div class="storage-box">
+        <div style="display:flex;justify-content:space-between;font-weight:700;">
+          <span id="modeBadge">Browser Vault</span>
+          <span id="storageUsedText">0 KB</span>
+        </div>
+        <div class="storage-bar"><div class="storage-fill" id="storageFill"></div></div>
+        <div style="color:var(--text-muted);font-size:0.74rem;" id="storageSubText">Saved locally in IndexedDB</div>
+      </div>
+    </aside>
+
+    <main class="main" id="dropZone">
+      <div class="drop-overlay" id="dropOverlay">
+        <div style="font-size:2rem;">📥</div>
+        <div>Drop files here to upload</div>
+      </div>
+
+      <div class="toolbar">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button class="btn btn-icon" id="upBtn" title="Up one folder">⬆</button>
+          <div class="breadcrumbs" id="breadcrumbs"></div>
+        </div>
+
+        <div class="toolbar-controls">
+          <select class="select-sm" id="sortSelect" aria-label="Sort files">
+            <option value="name-asc">Name (A–Z)</option>
+            <option value="name-desc">Name (Z–A)</option>
+            <option value="date-desc">Newest First</option>
+            <option value="size-desc">Largest First</option>
+          </select>
+          <button class="btn btn-icon" id="viewToggleBtn" title="Switch Grid/List view">⊞</button>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="filterBar">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="folder">Folders</button>
+        <button class="chip" data-filter="code">HTML &amp; Code</button>
+        <button class="chip" data-filter="image">Images</button>
+        <button class="chip" data-filter="doc">Docs &amp; Data</button>
+        <button class="chip" data-filter="media">Audio &amp; Video</button>
+      </div>
+
+      <div class="bulk-bar" id="bulkBar">
+        <div><strong id="selectedCountLabel">0</strong> selected</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="bulkSelectAllBtn">Select All</button>
+          <button class="btn" id="bulkDownloadBtn">Download</button>
+          <button class="btn btn-danger" id="bulkDeleteBtn">Delete</button>
+          <button class="btn" id="bulkClearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="explorer-scroll" id="explorerBody"></div>
+    </main>
+  </div>
+
+  <!-- Create / Rename Modal -->
+  <div class="modal-backdrop" id="inputModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="inputModalTitle">New Folder</div>
+        <button class="mini-btn" id="inputModalClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label" for="inputModalName" id="inputModalLabel">Name</label>
+          <input class="input" id="inputModalName" type="text" placeholder="Enter name..." />
+        </div>
+        <div id="inputModalContentWrap" style="display:none;">
+          <label class="field-label" for="inputModalContent">Initial Content</label>
+          <textarea class="input" id="inputModalContent" rows="6" style="font-family:var(--mono);resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="inputModalCancel">Cancel</button>
+        <button class="btn btn-primary" id="inputModalConfirm">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Preview & Editor Modal -->
+  <div class="modal-backdrop" id="previewModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div class="modal-title" id="previewTitle">Preview</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn" id="toggleHtmlPreviewBtn" style="display:none;">Live Preview</button>
+          <button class="btn" id="previewDownloadBtn">⬇ Download</button>
+          <button class="btn btn-primary" id="previewSaveBtn" style="display:none;">💾 Save</button>
+          <button class="btn btn-icon" id="previewCloseBtn">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="previewBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const DB_NAME = "html_file_manager_db_v1";
+      const STORE_NAME = "entries";
+
+      const state = {
+        mode: "idb", // "idb" or "disk"
+        section: "all", // all | starred | recent | trash
+        currentFolderId: "root",
+        diskHandleStack: [],
+        entries: [],
+        selectedIds: new Set(),
+        search: "",
+        filter: "all",
+        sort: "name-asc",
+        view: localStorage.getItem("fm_view") || "grid",
+        theme: localStorage.getItem("fm_theme") || "dark",
+        previewEntry: null,
+        previewHtmlLive: false,
+        modalAction: null,
+        modalTargetId: null
+      };
+
+      const el = (id) => document.getElementById(id);
+
+      // Theme setup
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", state.theme);
+        localStorage.setItem("fm_theme", state.theme);
+      }
+      applyTheme();
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = el("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+
+      // IndexedDB wrapper
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbGetAll() {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbPut(entry) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(entry);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbDelete(id) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // Utilities
+      const uid = () => "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+
+      function formatSize(bytes) {
+        if (!bytes) return "0 B";
+        const units = ["B", "KB", "MB", "GB"];
+        let i = 0;
+        let val = bytes;
+        while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
+        return (val >= 10 || i === 0 ? val.toFixed(0) : val.toFixed(1)) + " " + units[i];
+      }
+
+      function formatDate(ms) {
+        return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+      }
+
+      function getExt(name) {
+        const idx = name.lastIndexOf(".");
+        return idx > 0 ? name.slice(idx + 1).toLowerCase() : "";
+      }
+
+      function categorizeFile(entry) {
+        if (entry.kind === "folder") return "folder";
+        const ext = getExt(entry.name);
+        if (["html", "htm", "js", "ts", "css", "scss", "kt", "java", "py", "xml", "svg"].includes(ext)) return "code";
+        if (["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico"].includes(ext)) return "image";
+        if (["mp3", "wav", "ogg", "m4a", "mp4", "webm", "mov"].includes(ext)) return "media";
+        return "doc";
+      }
+
+      function isEditableText(entry) {
+        if (entry.kind === "folder") return false;
+        const ext = getExt(entry.name);
+        const textExts = ["txt", "md", "html", "htm", "css", "js", "ts", "json", "xml", "svg", "csv", "yml", "yaml", "kt", "java", "py", "sh", "sql", "log", "env"];
+        return textExts.includes(ext) || (entry.mime && entry.mime.startsWith("text/"));
+      }
+
+      function iconForEntry(entry) {
+        if (entry.kind === "folder") return "📁";
+        const ext = getExt(entry.name);
+        if (["html", "htm"].includes(ext)) return "🌐";
+        if (["js", "ts", "kt", "java", "py", "css", "xml"].includes(ext)) return "💻";
+        if (["json", "csv", "yml", "yaml"].includes(ext)) return "🧾";
+        if (["md", "txt", "doc", "docx"].includes(ext)) return "📝";
+        if (["pdf"].includes(ext)) return "📕";
+        if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) return "🖼️";
+        if (["mp3", "wav", "ogg"].includes(ext)) return "🎵";
+        if (["mp4", "webm", "mov"].includes(ext)) return "🎬";
+        if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) return "🗜️";
+        return "📄";
+      }
+
+      async function refreshEntries() {
+        if (state.mode === "idb") {
+          state.entries = await idbGetAll();
+          el("modeBadge").textContent = "Browser Vault";
+          el("storageSubText").textContent = "Saved locally in IndexedDB";
+        } else {
+          await loadDiskEntries();
+        }
+        renderAll();
+      }
+
+      async function loadDiskEntries() {
+        const handle = state.diskHandleStack[state.diskHandleStack.length - 1];
+        if (!handle) return;
+        const list = [];
+        for await (const [name, child] of handle.entries()) {
+          if (child.kind === "directory") {
+            list.push({
+              id: "disk_dir_" + name,
+              name,
+              kind: "folder",
+              parentId: "disk",
+              size: 0,
+              updatedAt: Date.now(),
+              handle: child
+            });
+          } else {
+            const file = await child.getFile();
+            list.push({
+              id: "disk_file_" + name,
+              name,
+              kind: "file",
+              parentId: "disk",
+              mime: file.type || "application/octet-stream",
+              size: file.size,
+              updatedAt: file.lastModified,
+              blob: file,
+              handle: child
+            });
+          }
+        }
+        state.entries = list;
+        el("modeBadge").textContent = "Local Disk";
+        el("storageSubText").textContent = handle.name;
+      }
+
+      function getVisibleEntries() {
+        let items = state.entries.slice();
+
+        if (state.mode === "idb") {
+          if (state.section === "trash") {
+            items = items.filter(e => !!e.trashed);
+          } else {
+            items = items.filter(e => !e.trashed);
+            if (state.section === "starred") {
+              items = items.filter(e => !!e.starred);
+            } else if (state.section === "recent") {
+              items = items.filter(e => e.kind === "file").sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 30);
+            } else {
+              items = items.filter(e => e.parentId === state.currentFolderId);
+            }
+          }
+        }
+
+        if (state.search.trim()) {
+          const q = state.search.trim().toLowerCase();
+          if (state.mode === "idb" && state.section === "all") {
+            items = state.entries.filter(e => !e.trashed && e.name.toLowerCase().includes(q));
+          } else {
+            items = items.filter(e => e.name.toLowerCase().includes(q));
+          }
+        }
+
+        if (state.filter !== "all") {
+          items = items.filter(e => categorizeFile(e) === state.filter);
+        }
+
+        items.sort((a, b) => {
+          if (a.kind !== b.kind) return a.kind === "folder" ? -1 : 1;
+          switch (state.sort) {
+            case "name-desc": return b.name.localeCompare(a.name);
+            case "date-desc": return b.updatedAt - a.updatedAt;
+            case "size-desc": return (b.size || 0) - (a.size || 0);
+            default: return a.name.localeCompare(b.name);
+          }
+        });
+
+        return items;
+      }
+
+      function updateSidebarStats() {
+        if (state.mode === "disk") {
+          el("countAll").textContent = state.entries.length;
+          el("countStarred").textContent = "–";
+          el("countRecent").textContent = "–";
+          el("countTrash").textContent = "–";
+          const totalBytes = state.entries.reduce((s, e) => s + (e.size || 0), 0);
+          el("storageUsedText").textContent = formatSize(totalBytes);
+          el("storageFill").style.width = "100%";
+          return;
+        }
+        const active = state.entries.filter(e => !e.trashed);
+        el("countAll").textContent = active.length;
+        el("countStarred").textContent = active.filter(e => e.starred).length;
+        el("countRecent").textContent = active.filter(e => e.kind === "file").length;
+        el("countTrash").textContent = state.entries.filter(e => e.trashed).length;
+
+        const totalBytes = state.entries.reduce((s, e) => s + (e.size || 0), 0);
+        el("storageUsedText").textContent = formatSize(totalBytes);
+        const pct = Math.min(100, (totalBytes / (50 * 1024 * 1024)) * 100);
+        el("storageFill").style.width = Math.max(totalBytes > 0 ? 4 : 0, pct) + "%";
+      }
+
+      function renderFolderTree() {
+        const container = el("folderTree");
+        container.innerHTML = "";
+        if (state.mode === "disk") {
+          const dirs = state.entries.filter(e => e.kind === "folder");
+          if (!dirs.length) {
+            container.innerHTML = `<div style="padding:4px 10px;color:var(--text-muted);font-size:0.8rem;">No subfolders</div>`;
+            return;
+          }
+          dirs.forEach(dir => {
+            const btn = document.createElement("button");
+            btn.className = "nav-item";
+            btn.innerHTML = `<span class="nav-item-left"><span>📁</span><span class="nav-item-label"></span></span>`;
+            btn.querySelector(".nav-item-label").textContent = dir.name;
+            btn.onclick = () => openFolder(dir);
+            container.appendChild(btn);
+          });
+          return;
+        }
+
+        const rootFolders = state.entries.filter(e => !e.trashed && e.kind === "folder" && e.parentId === "root");
+        const homeBtn = document.createElement("button");
+        homeBtn.className = "nav-item" + (state.section === "all" && state.currentFolderId === "root" ? " active" : "");
+        homeBtn.innerHTML = `<span class="nav-item-left"><span>🏠</span><span class="nav-item-label">Root</span></span>`;
+        homeBtn.onclick = () => {
+          state.section = "all";
+          state.currentFolderId = "root";
+          state.selectedIds.clear();
+          renderAll();
+        };
+        container.appendChild(homeBtn);
+
+        rootFolders.sort((a, b) => a.name.localeCompare(b.name)).forEach(folder => {
+          const btn = document.createElement("button");
+          btn.className = "nav-item" + (state.section === "all" && state.currentFolderId === folder.id ? " active" : "");
+          btn.innerHTML = `<span class="nav-item-left"><span>📁</span><span class="nav-item-label"></span></span>`;
+          btn.querySelector(".nav-item-label").textContent = folder.name;
+          btn.onclick = () => {
+            state.section = "all";
+            state.currentFolderId = folder.id;
+            state.selectedIds.clear();
+            renderAll();
+          };
+          container.appendChild(btn);
+        });
+      }
+
+      function renderBreadcrumbs() {
+        const bc = el("breadcrumbs");
+        bc.innerHTML = "";
+
+        if (state.mode === "disk") {
+          state.diskHandleStack.forEach((h, idx) => {
+            if (idx > 0) bc.appendChild(document.createTextNode("/"));
+            const btn = document.createElement("button");
+            btn.className = "crumb" + (idx === state.diskHandleStack.length - 1 ? " current" : "");
+            btn.textContent = idx === 0 ? "💻 " + h.name : h.name;
+            btn.onclick = async () => {
+              state.diskHandleStack = state.diskHandleStack.slice(0, idx + 1);
+              state.selectedIds.clear();
+              await refreshEntries();
+            };
+            bc.appendChild(btn);
+          });
+          return;
+        }
+
+        if (state.section !== "all") {
+          const labels = { starred: "⭐ Starred", recent: "🕒 Recent", trash: "🗑️ Trash" };
+          const span = document.createElement("span");
+          span.className = "crumb current";
+          span.textContent = labels[state.section] || "Files";
+          bc.appendChild(span);
+          return;
+        }
+
+        const chain = [];
+        let cursor = state.currentFolderId;
+        while (cursor && cursor !== "root") {
+          const found = state.entries.find(e => e.id === cursor);
+          if (!found) break;
+          chain.unshift(found);
+          cursor = found.parentId;
+        }
+
+        const rootBtn = document.createElement("button");
+        rootBtn.className = "crumb" + (chain.length === 0 ? " current" : "");
+        rootBtn.textContent = "🏠 Home";
+        rootBtn.onclick = () => {
+          state.currentFolderId = "root";
+          state.selectedIds.clear();
+          renderAll();
+        };
+        bc.appendChild(rootBtn);
+
+        chain.forEach((folder, idx) => {
+          bc.appendChild(document.createTextNode("/"));
+          const btn = document.createElement("button");
+          btn.className = "crumb" + (idx === chain.length - 1 ? " current" : "");
+          btn.textContent = folder.name;
+          btn.onclick = () => {
+            state.currentFolderId = folder.id;
+            state.selectedIds.clear();
+            renderAll();
+          };
+          bc.appendChild(btn);
+        });
+      }
+
+      function renderBulkBar() {
+        const bar = el("bulkBar");
+        const count = state.selectedIds.size;
+        el("selectedCountLabel").textContent = count;
+        bar.classList.toggle("visible", count > 0);
+      }
+
+      function renderExplorer() {
+        const host = el("explorerBody");
+        host.innerHTML = "";
+        const items = getVisibleEntries();
+
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.innerHTML = `
+            <div style="font-size:2.4rem;">${state.section === "trash" ? "🗑️" : "📂"}</div>
+            <h3>${state.search ? "No matching files" : state.section === "trash" ? "Trash is empty" : "This folder is empty"}</h3>
+            <p>${state.section === "trash"
+              ? "Deleted items appear here so you can restore them anytime."
+              : "Drag & drop files anywhere here, create a new folder/HTML file, or open a local folder from your device."}</p>
+            <div class="empty-actions">
+              ${state.section !== "trash" ? `
+                <button class="btn btn-primary" id="emptyUploadBtn">⬆️ Upload Files</button>
+                <button class="btn" id="emptyNewHtmlBtn">🌐 New HTML Page</button>
+                <button class="btn" id="emptyNewFolderBtn">📁 New Folder</button>
+              ` : ""}
+            </div>
+          `;
+          host.appendChild(empty);
+          if (el("emptyUploadBtn")) el("emptyUploadBtn").onclick = () => el("fileInput").click();
+          if (el("emptyNewFolderBtn")) el("emptyNewFolderBtn").onclick = openNewFolderModal;
+          if (el("emptyNewHtmlBtn")) el("emptyNewHtmlBtn").onclick = () => openNewFileModal("index.html", "<!DOCTYPE html>\n<html>\n<head><title>My Page</title></head>\n<body>\n  <h1>Hello World</h1>\n</body>\n</html>");
+          return;
+        }
+
+        if (state.view === "list") {
+          const table = document.createElement("table");
+          table.className = "list-view";
+          table.innerHTML = `
+            <thead>
+              <tr>
+                <th style="width:36px;"></th>
+                <th>Name</th>
+                <th>Size</th>
+                <th>Modified</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          `;
+          const tbody = table.querySelector("tbody");
+          items.forEach(entry => {
+            const tr = document.createElement("tr");
+            const selected = state.selectedIds.has(entry.id);
+            tr.className = "list-row" + (selected ? " selected" : "");
+            tr.innerHTML = `
+              <td><input type="checkbox" ${selected ? "checked" : ""} aria-label="Select" /></td>
+              <td><div class="list-name-cell"><span>${iconForEntry(entry)}</span><span class="row-name"></span></div></td>
+              <td>${entry.kind === "folder" ? "—" : formatSize(entry.size)}</td>
+              <td>${formatDate(entry.updatedAt)}</td>
+              <td style="text-align:right;white-space:nowrap;">
+                ${state.mode === "idb" && !entry.trashed ? `<button class="mini-btn star-btn ${entry.starred ? "starred" : ""}" title="Star">★</button>` : ""}
+                ${entry.kind === "file" ? `<button class="mini-btn dl-btn" title="Download">⬇</button>` : ""}
+                ${state.mode === "idb" && entry.trashed ? `<button class="mini-btn restore-btn" title="Restore">↩</button>` : `<button class="mini-btn rename-btn" title="Rename">✎</button>`}
+                <button class="mini-btn del-btn" title="Delete">🗑</button>
+              </td>
+            `;
+            tr.querySelector(".row-name").textContent = entry.name;
+            tr.querySelector("input[type=checkbox]").onclick = (ev) => {
+              ev.stopPropagation();
+              toggleSelect(entry.id);
+            };
+            wireRowActions(tr, entry);
+            tr.onclick = () => openEntry(entry);
+            tbody.appendChild(tr);
+          });
+          host.appendChild(table);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "grid-view";
+          items.forEach(entry => {
+            const card = document.createElement("div");
+            const selected = state.selectedIds.has(entry.id);
+            card.className = "file-card" + (selected ? " selected" : "");
+            card.innerHTML = `
+              <div class="card-top">
+                <div class="file-icon-box"></div>
+                <div class="card-actions">
+                  <input type="checkbox" ${selected ? "checked" : ""} title="Select" />
+                  ${state.mode === "idb" && !entry.trashed ? `<button class="mini-btn star-btn ${entry.starred ? "starred" : ""}" title="Star">★</button>` : ""}
+                  ${state.mode === "idb" && entry.trashed ? `<button class="mini-btn restore-btn" title="Restore">↩</button>` : `<button class="mini-btn rename-btn" title="Rename">✎</button>`}
+                  <button class="mini-btn del-btn" title="Delete">🗑</button>
+                </div>
+              </div>
+              <div class="file-name" title=""></div>
+              <div class="file-meta">
+                <span>${entry.kind === "folder" ? "Folder" : formatSize(entry.size)}</span>
+                <span>${formatDate(entry.updatedAt)}</span>
+              </div>
+            `;
+            const iconBox = card.querySelector(".file-icon-box");
+            if (categorizeFile(entry) === "image" && entry.blob) {
+              const img = document.createElement("img");
+              img.src = URL.createObjectURL(entry.blob);
+              img.alt = entry.name;
+              img.onload = () => URL.revokeObjectURL(img.src);
+              iconBox.appendChild(img);
+            } else {
+              iconBox.textContent = iconForEntry(entry);
+            }
+
+            const nameEl = card.querySelector(".file-name");
+            nameEl.textContent = entry.name;
+            nameEl.title = entry.name;
+
+            card.querySelector("input[type=checkbox]").onclick = (ev) => {
+              ev.stopPropagation();
+              toggleSelect(entry.id);
+            };
+            wireRowActions(card, entry);
+            card.onclick = () => openEntry(entry);
+            grid.appendChild(card);
+          });
+          host.appendChild(grid);
+        }
+      }
+
+      function wireRowActions(container, entry) {
+        const starBtn = container.querySelector(".star-btn");
+        if (starBtn) {
+          starBtn.onclick = async (ev) => {
+            ev.stopPropagation();
+            entry.starred = !entry.starred;
+            await idbPut(entry);
+            await refreshEntries();
+          };
+        }
+        const dlBtn = container.querySelector(".dl-btn");
+        if (dlBtn) {
+          dlBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            downloadEntry(entry);
+          };
+        }
+        const renameBtn = container.querySelector(".rename-btn");
+        if (renameBtn) {
+          renameBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            openRenameModal(entry);
+          };
+        }
+        const restoreBtn = container.querySelector(".restore-btn");
+        if (restoreBtn) {
+          restoreBtn.onclick = async (ev) => {
+            ev.stopPropagation();
+            entry.trashed = false;
+            await idbPut(entry);
+            showToast("Restored " + entry.name);
+            await refreshEntries();
+          };
+        }
+        const delBtn = container.querySelector(".del-btn");
+        if (delBtn) {
+          delBtn.onclick = async (ev) => {
+            ev.stopPropagation();
+            await deleteEntries([entry]);
+          };
+        }
+      }
+
+      function toggleSelect(id) {
+        if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+        else state.selectedIds.add(id);
+        renderBulkBar();
+        renderExplorer();
+      }
+
+      function renderAll() {
+        document.querySelectorAll(".nav-item[data-section]").forEach(btn => {
+          btn.classList.toggle("active", state.mode === "idb" && btn.dataset.section === state.section);
+        });
+        el("viewToggleBtn").textContent = state.view === "grid" ? "☰" : "⊞";
+        updateSidebarStats();
+        renderFolderTree();
+        renderBreadcrumbs();
+        renderBulkBar();
+        renderExplorer();
+      }
+
+      async function openFolder(entry) {
+        state.selectedIds.clear();
+        if (state.mode === "disk" && entry.handle) {
+          state.diskHandleStack.push(entry.handle);
+          await refreshEntries();
+        } else {
+          state.section = "all";
+          state.currentFolderId = entry.id;
+          renderAll();
+        }
+      }
+
+      async function openEntry(entry) {
+        if (entry.kind === "folder") {
+          await openFolder(entry);
+        } else {
+          await openPreview(entry);
+        }
+      }
+
+      async function openPreview(entry) {
+        state.previewEntry = entry;
+        const ext = getExt(entry.name);
+        const isHtml = ["html", "htm"].includes(ext);
+        state.previewHtmlLive = isHtml;
+
+        el("previewTitle").textContent = entry.name;
+        el("toggleHtmlPreviewBtn").style.display = isHtml ? "inline-flex" : "none";
+        el("toggleHtmlPreviewBtn").textContent = "Edit Code";
+        el("previewSaveBtn").style.display = isEditableText(entry) && !isHtml ? "inline-flex" : "none";
+        await renderPreviewBody();
+        el("previewModal").classList.add("open");
+      }
+
+      async function renderPreviewBody() {
+        const entry = state.previewEntry;
+        const body = el("previewBody");
+        body.innerHTML = "";
+        if (!entry) return;
+
+        const blob = entry.blob || new Blob([""], { type: "text/plain" });
+        const cat = categorizeFile(entry);
+        const ext = getExt(entry.name);
+
+        if (["html", "htm"].includes(ext) && state.previewHtmlLive) {
+          const text = await blob.text();
+          const iframe = document.createElement("iframe");
+          iframe.className = "html-preview-frame";
+          iframe.setAttribute("sandbox", "allow-scripts allow-forms");
+          iframe.srcdoc = text;
+          body.appendChild(iframe);
+          el("previewSaveBtn").style.display = "none";
+          el("toggleHtmlPreviewBtn").textContent = "Edit Code";
+          return;
+        }
+
+        if (isEditableText(entry)) {
+          const text = await blob.text();
+          const textarea = document.createElement("textarea");
+          textarea.className = "editor-textarea";
+          textarea.id = "previewEditorTextarea";
+          textarea.value = text;
+          body.appendChild(textarea);
+          el("previewSaveBtn").style.display = "inline-flex";
+          if (["html", "htm"].includes(ext)) {
+            el("toggleHtmlPreviewBtn").textContent = "Live Preview";
+          }
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        if (cat === "image") {
+          const img = document.createElement("img");
+          img.className = "media-preview";
+          img.src = url;
+          body.appendChild(img);
+        } else if (ext === "pdf") {
+          const frame = document.createElement("iframe");
+          frame.className = "html-preview-frame";
+          frame.src = url;
+          body.appendChild(frame);
+        } else if (["mp4", "webm", "mov"].includes(ext)) {
+          const vid = document.createElement("video");
+          vid.className = "media-preview";
+          vid.controls = true;
+          vid.src = url;
+          body.appendChild(vid);
+        } else if (["mp3", "wav", "ogg", "m4a"].includes(ext)) {
+          const aud = document.createElement("audio");
+          aud.controls = true;
+          aud.style.margin = "auto";
+          aud.src = url;
+          body.appendChild(aud);
+        } else {
+          body.innerHTML = `<div class="empty-state"><h3>Binary File</h3><p>${entry.name} (${formatSize(entry.size)})</p><button class="btn btn-primary" id="previewFallbackDl">⬇ Download File</button></div>`;
+          el("previewFallbackDl").onclick = () => downloadEntry(entry);
+        }
+      }
+
+      function downloadEntry(entry) {
+        if (!entry.blob) return;
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(entry.blob);
+        a.href = url;
+        a.download = entry.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function savePreviewEdits() {
+        const entry = state.previewEntry;
+        const textarea = el("previewEditorTextarea");
+        if (!entry || !textarea) return;
+        const updatedText = textarea.value;
+        if (state.mode === "disk" && entry.handle) {
+          const writable = await entry.handle.createWritable();
+          await writable.write(updatedText);
+          await writable.close();
+          showToast("Saved to disk");
+        } else {
+          const newBlob = new Blob([updatedText], { type: entry.mime || "text/plain" });
+          entry.blob = newBlob;
+          entry.size = newBlob.size;
+          entry.updatedAt = Date.now();
+          await idbPut(entry);
+          showToast("Saved " + entry.name);
+        }
+        await refreshEntries();
+      }
+
+      async function uploadFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        if (state.mode === "disk") {
+          const dir = state.diskHandleStack[state.diskHandleStack.length - 1];
+          for (const file of files) {
+            const fh = await dir.getFileHandle(file.name, { create: true });
+            const w = await fh.createWritable();
+            await w.write(file);
+            await w.close();
+          }
+        } else {
+          const targetFolder = state.section === "all" ? state.currentFolderId : "root";
+          for (const file of files) {
+            await idbPut({
+              id: uid(),
+              name: file.name,
+              kind: "file",
+              parentId: targetFolder,
+              mime: file.type || "application/octet-stream",
+              size: file.size,
+              updatedAt: Date.now(),
+              starred: false,
+              trashed: false,
+              blob: file
+            });
+          }
+        }
+        showToast(`Uploaded ${files.length} file${files.length > 1 ? "s" : ""}`);
+        await refreshEntries();
+      }
+
+      async function deleteEntries(list) {
+        if (!list.length) return;
+        if (state.mode === "disk") {
+          if (!confirm(`Permanently delete ${list.length} item(s) from your local folder?`)) return;
+          const dir = state.diskHandleStack[state.diskHandleStack.length - 1];
+          for (const item of list) {
+            await dir.removeEntry(item.name, { recursive: true });
+          }
+          state.selectedIds.clear();
+          showToast("Deleted from disk");
+          await refreshEntries();
+          return;
+        }
+
+        const permanent = state.section === "trash";
+        if (permanent && !confirm(`Permanently delete ${list.length} item(s)? This cannot be undone.`)) return;
+
+        for (const item of list) {
+          if (permanent) {
+            await deleteRecursiveIdb(item.id);
+          } else {
+            item.trashed = true;
+            await idbPut(item);
+          }
+        }
+        state.selectedIds.clear();
+        showToast(permanent ? "Deleted permanently" : "Moved to Trash");
+        await refreshEntries();
+      }
+
+      async function deleteRecursiveIdb(id) {
+        const children = state.entries.filter(e => e.parentId === id);
+        for (const c of children) {
+          await deleteRecursiveIdb(c.id);
+        }
+        await idbDelete(id);
+      }
+
+      // Modals
+      function openNewFolderModal() {
+        state.modalAction = "newFolder";
+        state.modalTargetId = null;
+        el("inputModalTitle").textContent = "New Folder";
+        el("inputModalLabel").textContent = "Folder Name";
+        el("inputModalName").value = "";
+        el("inputModalContentWrap").style.display = "none";
+        el("inputModal").classList.add("open");
+        el("inputModalName").focus();
+      }
+
+      function openNewFileModal(defaultName = "notes.txt", defaultContent = "") {
+        state.modalAction = "newFile";
+        state.modalTargetId = null;
+        el("inputModalTitle").textContent = "New File";
+        el("inputModalLabel").textContent = "File Name (e.g. index.html, notes.md, data.json)";
+        el("inputModalName").value = defaultName;
+        el("inputModalContentWrap").style.display = "block";
+        el("inputModalContent").value = defaultContent;
+        el("inputModal").classList.add("open");
+        el("inputModalName").focus();
+      }
+
+      function openRenameModal(entry) {
+        state.modalAction = "rename";
+        state.modalTargetId = entry.id;
+        el("inputModalTitle").textContent = "Rename";
+        el("inputModalLabel").textContent = "New Name";
+        el("inputModalName").value = entry.name;
+        el("inputModalContentWrap").style.display = "none";
+        el("inputModal").classList.add("open");
+        el("inputModalName").focus();
+      }
+
+      async function submitInputModal() {
+        const name = el("inputModalName").value.trim();
+        if (!name) return;
+
+        if (state.modalAction === "newFolder") {
+          if (state.mode === "disk") {
+            const dir = state.diskHandleStack[state.diskHandleStack.length - 1];
+            await dir.getDirectoryHandle(name, { create: true });
+          } else {
+            await idbPut({
+              id: uid(),
+              name,
+              kind: "folder",
+              parentId: state.section === "all" ? state.currentFolderId : "root",
+              size: 0,
+              updatedAt: Date.now(),
+              starred: false,
+              trashed: false
+            });
+          }
+          showToast("Created folder " + name);
+        } else if (state.modalAction === "newFile") {
+          const content = el("inputModalContent").value;
+          const mime = name.endsWith(".html") || name.endsWith(".htm") ? "text/html" : "text/plain";
+          const blob = new Blob([content], { type: mime });
+          if (state.mode === "disk") {
+            const dir = state.diskHandleStack[state.diskHandleStack.length - 1];
+            const fh = await dir.getFileHandle(name, { create: true });
+            const w = await fh.createWritable();
+            await w.write(blob);
+            await w.close();
+          } else {
+            await idbPut({
+              id: uid(),
+              name,
+              kind: "file",
+              parentId: state.section === "all" ? state.currentFolderId : "root",
+              mime,
+              size: blob.size,
+              updatedAt: Date.now(),
+              starred: false,
+              trashed: false,
+              blob
+            });
+          }
+          showToast("Created " + name);
+        } else if (state.modalAction === "rename") {
+          const entry = state.entries.find(e => e.id === state.modalTargetId);
+          if (entry && entry.name !== name) {
+            if (state.mode === "disk") {
+              showToast("Rename is only supported in Browser Vault mode");
+            } else {
+              entry.name = name;
+              entry.updatedAt = Date.now();
+              await idbPut(entry);
+              showToast("Renamed to " + name);
+            }
+          }
+        }
+
+        el("inputModal").classList.remove("open");
+        await refreshEntries();
+      }
+
+      // Event bindings
+      el("themeBtn").onclick = () => {
+        state.theme = state.theme === "dark" ? "light" : "dark";
+        applyTheme();
+      };
+
+      el("mobileMenuBtn").onclick = () => el("sidebar").classList.toggle("open");
+
+      el("uploadBtn").onclick = () => el("fileInput").click();
+      el("fileInput").onchange = async (e) => {
+        await uploadFiles(e.target.files);
+        e.target.value = "";
+      };
+
+      el("newFolderBtn").onclick = openNewFolderModal;
+      el("newFileBtn").onclick = () => openNewFileModal();
+
+      el("openDiskBtn").onclick = async () => {
+        if (!window.showDirectoryPicker) {
+          showToast("Local Folder API requires Chrome/Edge on desktop");
+          return;
+        }
+        try {
+          const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+          state.mode = "disk";
+          state.diskHandleStack = [handle];
+          state.selectedIds.clear();
+          await refreshEntries();
+          showToast("Opened folder: " + handle.name);
+        } catch (_) {}
+      };
+
+      el("upBtn").onclick = async () => {
+        if (state.mode === "disk") {
+          if (state.diskHandleStack.length > 1) {
+            state.diskHandleStack.pop();
+            await refreshEntries();
+          } else {
+            state.mode = "idb";
+            state.section = "all";
+            await refreshEntries();
+          }
+        } else if (state.currentFolderId !== "root") {
+          const cur = state.entries.find(e => e.id === state.currentFolderId);
+          state.currentFolderId = cur ? cur.parentId : "root";
+          state.selectedIds.clear();
+          renderAll();
+        }
+      };
+
+      el("searchInput").oninput = (e) => {
+        state.search = e.target.value;
+        renderExplorer();
+      };
+
+      el("sortSelect").onchange = (e) => {
+        state.sort = e.target.value;
+        renderExplorer();
+      };
+
+      el("viewToggleBtn").onclick = () => {
+        state.view = state.view === "grid" ? "list" : "grid";
+        localStorage.setItem("fm_view", state.view);
+        renderAll();
+      };
+
+      document.querySelectorAll(".nav-item[data-section]").forEach(btn => {
+        btn.onclick = async () => {
+          state.mode = "idb";
+          state.section = btn.dataset.section;
+          state.selectedIds.clear();
+          el("sidebar").classList.remove("open");
+          await refreshEntries();
+        };
+      });
+
+      document.querySelectorAll(".chip[data-filter]").forEach(chip => {
+        chip.onclick = () => {
+          document.querySelectorAll(".chip[data-filter]").forEach(c => c.classList.remove("active"));
+          chip.classList.add("active");
+          state.filter = chip.dataset.filter;
+          renderExplorer();
+        };
+      });
+
+      el("bulkSelectAllBtn").onclick = () => {
+        getVisibleEntries().forEach(e => state.selectedIds.add(e.id));
+        renderBulkBar();
+        renderExplorer();
+      };
+
+      el("bulkClearBtn").onclick = () => {
+        state.selectedIds.clear();
+        renderBulkBar();
+        renderExplorer();
+      };
+
+      el("bulkDownloadBtn").onclick = () => {
+        state.entries.filter(e => state.selectedIds.has(e.id) && e.kind === "file").forEach(downloadEntry);
+      };
+
+      el("bulkDeleteBtn").onclick = async () => {
+        const targets = state.entries.filter(e => state.selectedIds.has(e.id));
+        await deleteEntries(targets);
+      };
+
+      // Modal events
+      el("inputModalClose").onclick = () => el("inputModal").classList.remove("open");
+      el("inputModalCancel").onclick = () => el("inputModal").classList.remove("open");
+      el("inputModalConfirm").onclick = submitInputModal;
+      el("inputModalName").onkeydown = (e) => { if (e.key === "Enter") submitInputModal(); };
+
+      el("previewCloseBtn").onclick = () => el("previewModal").classList.remove("open");
+      el("previewDownloadBtn").onclick = () => { if (state.previewEntry) downloadEntry(state.previewEntry); };
+      el("previewSaveBtn").onclick = savePreviewEdits;
+      el("toggleHtmlPreviewBtn").onclick = async () => {
+        state.previewHtmlLive = !state.previewHtmlLive;
+        await renderPreviewBody();
+      };
+
+      // Drag and drop
+      const dropZone = el("dropZone");
+      const overlay = el("dropOverlay");
+      let dragDepth = 0;
+      dropZone.addEventListener("dragenter", (e) => {
+        e.preventDefault();
+        dragDepth++;
+        overlay.classList.add("active");
+      });
+      dropZone.addEventListener("dragover", (e) => e.preventDefault());
+      dropZone.addEventListener("dragleave", () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) overlay.classList.remove("active");
+      });
+      dropZone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        overlay.classList.remove("active");
+        if (e.dataTransfer && e.dataTransfer.files) {
+          await uploadFiles(e.dataTransfer.files);
+        }
+      });
+
+      refreshEntries();
+    })();
+  </script>
+</body>
+</html>
